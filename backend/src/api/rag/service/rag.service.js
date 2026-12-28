@@ -1,7 +1,6 @@
 import "dotenv/config";
 import fs from "fs/promises";
 import path from "path";
-import { PDFParse } from "pdf-parse";
 import { UPLOADS_ROOT } from "../config/rag.upload.config.js";
 import { GoogleGenAI } from "@google/genai";
 
@@ -164,6 +163,11 @@ async function getDocumentById(documentId) {
 
 export async function extractPdfText(absolutePath) {
   const buffer = await fs.readFile(absolutePath);
+  // pdf-parse pulls pdfjs-dist, whose legacy build references DOMMatrix at
+  // module scope. Importing it eagerly crashes Vercel's serverless runtime
+  // (ReferenceError: DOMMatrix is not defined, process exit 1), so load it
+  // lazily only when a PDF actually needs parsing.
+  const { PDFParse } = await import("pdf-parse");
   const parser = new PDFParse({ data: buffer });
   try {
     const result = await parser.getText();
