@@ -15,10 +15,10 @@ CREATE TABLE `users` (
     `email` VARCHAR(320) NOT NULL UNIQUE,
     `password_hash` VARCHAR(255) NOT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,ALTER TABLE users
-    --  avatar_url VARCHAR(500) NULL,
-    --  is_active TINYINT(1) NOT NULL DEFAULT 1,
-    --  is_admin TINYINT(1) NOT NULL DEFAULT 0,
+    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `avatar_url` VARCHAR(500) NULL,
+    `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+    `is_admin` TINYINT(1) NOT NULL DEFAULT 0,
     CHECK (`email` = LOWER(`email`)),
     
     INDEX `idx_users_email` (`email`)
