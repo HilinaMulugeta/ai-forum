@@ -11,26 +11,40 @@ const app = express();
 
 const port = process.env.PORT || 3777;
 
-const allowedOrigins = [
-  process.env.FRONTEND_URL,
-  // Vercel provides these automatically for preview/production deployments
-  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
-  process.env.VERCEL_BRANCH_URL
-    ? `https://${process.env.VERCEL_BRANCH_URL}`
-    : undefined,
-  "http://localhost:5173",
-  "http://localhost:3000",
-]
-  .filter(Boolean)
-  .map((origin) => origin.replace(/\/+$/, ""));
+// Build allowed origins per-request so env vars are read after the cold start
+// resolves — a module-load-time array silently drops FRONTEND_URL when the
+// variable isn't injected yet, which blocks every preflight.
+const getAllowedOrigins = () =>
+  [
+    process.env.FRONTEND_URL,
+    // Always allow the two known production/preview Vercel frontend domains
+    "https://ai-forum-wheat.vercel.app",
+    "https://ai-forum-git-main-hilinamulugetas-projects.vercel.app",
+    // Vercel injects these for the current deployment
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+    process.env.VERCEL_BRANCH_URL
+      ? `https://${process.env.VERCEL_BRANCH_URL}`
+      : undefined,
+    "http://localhost:5173",
+    "http://localhost:3000",
+  ]
+    .filter(Boolean)
+    .map((o) => o.replace(/\/+$/, ""));
 
 const corsOptions = {
-  origin: allowedOrigins,
+  origin: (origin, callback) => {
+    // Allow server-to-server / curl requests (no Origin header)
+    if (!origin) return callback(null, true);
+    if (getAllowedOrigins().includes(origin)) return callback(null, true);
+    callback(new Error(`CORS: origin ${origin} not allowed`));
+  },
   credentials: true,
 };
 
 // Middleware
 app.use(cors(corsOptions));
+// Answer OPTIONS preflight immediately so browsers never see a missing CORS header
+app.options("*", cors(corsOptions));
 // for reading json body
 app.use(express.json());
 // for reading plaintext (required for Telebirr webhook encrypted callback)
