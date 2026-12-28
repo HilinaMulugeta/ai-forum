@@ -43,8 +43,8 @@ const corsOptions = {
 
 // Middleware
 app.use(cors(corsOptions));
-// Answer OPTIONS preflight immediately so browsers never see a missing CORS header
-app.options("*", cors(corsOptions));
+// Answer OPTIONS preflight immediately — Express 5 requires a named wildcard
+app.options("/(.*)", cors(corsOptions));
 // for reading json body
 app.use(express.json());
 // for reading plaintext (required for Telebirr webhook encrypted callback)
