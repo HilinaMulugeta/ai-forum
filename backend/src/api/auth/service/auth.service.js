@@ -137,12 +137,20 @@ import {
   UnauthenticatedError,
 } from "../../../utils/errors/index.js";
 
-const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1d";
 
-if (!JWT_SECRET) {
-  throw new Error("JWT_SECRET environment variable is required");
-}
+// Lazy accessor: never throw at module load. A missing JWT_SECRET must only
+// fail the auth endpoints that actually sign tokens, not every invocation of
+// the serverless function (which otherwise 500s even on /health).
+const getJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error(
+      "JWT_SECRET environment variable is required on the server",
+    );
+  }
+  return secret;
+};
 
 const normalizeEmail = (email) => email.trim().toLowerCase();
 
@@ -259,7 +267,7 @@ export const loginService = async ({ email, password }) => {
       firstName: publicUser.firstName,
       lastName: publicUser.lastName,
     },
-    JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: JWT_EXPIRES_IN },
   );
 
