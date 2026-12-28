@@ -10,9 +10,16 @@ export const db = mysql.createPool({
   user: process.env.DB_USER,
   password: process.env.DB_PASS || process.env.DB_PASSWORD,
   database: process.env.DB_NAME,
+  // Clever Cloud uses a self-signed cert — rejectUnauthorized must be false
+  // or the TLS handshake fails even though the connection is encrypted.
   ssl: process.env.DB_SSL === 'true'
-  ? { minVersion: 'TLSv1.2', rejectUnauthorized: true }
-  : undefined,
+    ? { rejectUnauthorized: false }
+    : undefined,
+  // Extra headroom for cross-region TCP round-trips (Vercel US → CC EU)
+  connectTimeout: 20000,
+  waitForConnections: true,
+  connectionLimit: 5,
+  queueLimit: 0,
 });
 
 const ensureParams = (params) => {
