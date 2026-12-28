@@ -7,11 +7,21 @@ import { errorHandler } from "./src/middleware/error-handler.js";
 
 import cors from "cors";
 
-const app = express();
-const port = process.env.PORT || 3777;
+const allowedOrigins = [
+  process.env.FRONTEND_URL,
+  "http://localhost:5173",
+  "http://localhost:3000",
+]
+  .filter(Boolean)
+  .map((origin) => origin.replace(/\/+$/, ""));
+
+const corsOptions = {
+  origin: allowedOrigins,
+  credentials: true,
+};
 
 // Middleware
-app.use(cors());
+app.use(cors(corsOptions));
 // for reading json body
 app.use(express.json());
 // for reading plaintext (required for Telebirr webhook encrypted callback)
