@@ -1,17 +1,24 @@
 import { GoogleGenAI } from "@google/genai";
 import { ServiceUnavailableError } from "../../../utils/errors/index.js";
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const GEMINI_TEXT_MODEL =
   process.env.GEMINI_TEXT_MODEL || "gemini-3.5-flash-lite";
 
-if (!GEMINI_API_KEY) {
-  throw new Error("GEMINI_API_KEY environment variable is required");
-}
-
-const ai = new GoogleGenAI({
-  apiKey: GEMINI_API_KEY,
-});
+// Lazy initialization: a missing GEMINI_API_KEY must only disable the AI
+// coach endpoints, never crash the whole serverless function at import time.
+let ai = null;
+const getAiClient = () => {
+  if (!ai) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new ServiceUnavailableError(
+        "AI draft suggestions are temporarily unavailable. Please try again later.",
+      );
+    }
+    ai = new GoogleGenAI({ apiKey });
+  }
+  return ai;
+};
 
 /**
  * Strip optional markdown fence and parse JSON object from model text.
@@ -33,7 +40,7 @@ export function parseJsonObjectFromGeminiText(raw) {
 }
 
 export async function fetchGeminiJsonTextResponse(userPrompt) {
-  const response = await ai.models.generateContent({
+  const response = await getAiClient().models.generateContent({
     model: GEMINI_TEXT_MODEL,
     contents: userPrompt,
     config: {

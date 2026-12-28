@@ -5,9 +5,21 @@ import { BadRequestError } from "../../../utils/errors/index.js";
 const GEMINI_EMBEDDING_MODEL =
   process.env.GEMINI_EMBEDDING_MODEL || "gemini-embedding-001";
 
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-
-// const RECOMMEND_THRESHOLD = Number(process.env.RECOMMEND_THRESHOLD) || 0.75;
+// Lazy initialization so a missing GEMINI_API_KEY only fails embedding calls,
+// never the whole serverless function at import time.
+let ai = null;
+const getAiClient = () => {
+  if (!ai) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      throw new BadRequestError(
+        "AI features are temporarily unavailable. Please try again later.",
+      );
+    }
+    ai = new GoogleGenAI({ apiKey });
+  }
+  return ai;
+};
 
 const RECOMMEND_THRESHOLD =
   process.env.RECOMMEND_THRESHOLD !== undefined
@@ -18,11 +30,6 @@ const RECOMMEND_THRESHOLD =
 
 const RECOMMEND_K =
   process.env.RECOMMEND_K !== undefined ? Number(process.env.RECOMMEND_K) : 5;
-
-if (!GEMINI_API_KEY) {
-  throw new Error("GEMINI_API_KEY environment variable is required");
-}
-const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 
 /**
  * Utility to collapse consecutive whitespace characters into a single space
@@ -167,7 +174,7 @@ export async function generateQuestionEmbedding(sourceText, options = {}) {
   }
 
   try {
-    const response = await ai.models.embedContent({
+    const response = await getAiClient().models.embedContent({
       model: GEMINI_EMBEDDING_MODEL,
       contents: sourceText,
       config: {
